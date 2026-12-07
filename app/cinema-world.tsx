@@ -24,11 +24,13 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import NextImage from "next/image";
+import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { useRouter } from "next/navigation";
 import { supabase } from "./supabase";
 
 type MovieTab = "Now showing" | "Coming soon" | "Advance booking";
+type CinemaPage = MovieTab | "home" | "Screening formats" | "Cinema branches";
 type MovieFormat = "2D" | "3D" | "IMAX" | "Director's Club";
 const adminSessionStorageKey = "cinemaWorldAdminAuthenticated";
 const demoAdminEmail = "adminsystem@gmail.com";
@@ -87,6 +89,7 @@ type Movie = {
   status: MovieTab;
   rating: string;
   duration: string;
+  releaseDate: string;
   genres: string[];
   director: string;
   cast: string;
@@ -110,6 +113,7 @@ const movies: Movie[] = [
     status: "Now showing",
     rating: "PG-13",
     duration: "2h 16m",
+    releaseDate: "2026-07-31",
     genres: ["Action", "Fantasy", "Adventure", "Sci-Fi"],
     director: "Destin Daniel Cretton",
     cast: "Tom Holland, Zendaya, Sadie Sink",
@@ -127,6 +131,7 @@ const movies: Movie[] = [
     status: "Now showing",
     rating: "PG-13",
     duration: "2h 49m",
+    releaseDate: "2026-07-17",
     genres: ["Action", "Fantasy", "Adventure"],
     director: "Christopher Nolan",
     cast: "Matt Damon, Anne Hathaway, Tom Holland, Zendaya",
@@ -144,6 +149,7 @@ const movies: Movie[] = [
     status: "Now showing",
     rating: "G",
     duration: "1h 42m",
+    releaseDate: "2026-06-19",
     genres: ["Animation", "Adventure", "Comedy"],
     director: "Andrew Stanton",
     cast: "Tom Hanks, Tim Allen, Joan Cusack",
@@ -161,6 +167,7 @@ const movies: Movie[] = [
     status: "Now showing",
     rating: "PG",
     duration: "1h 28m",
+    releaseDate: "2026-07-01",
     genres: ["Animation", "Comedy", "Family"],
     director: "Pierre Coffin",
     cast: "Pierre Coffin, Trey Parker, Allison Janney, Jeff Bridges",
@@ -178,6 +185,7 @@ const movies: Movie[] = [
     status: "Now showing",
     rating: "R-16",
     duration: "1h 46m",
+    releaseDate: "2026-08-21",
     genres: ["Horror", "Mystery", "Thriller"],
     director: "Jacob Chase",
     cast: "Amelia Eve, Brandon Perea, Maisie Richardson-Sellers, Lin Shaye",
@@ -195,6 +203,7 @@ const movies: Movie[] = [
     status: "Advance booking",
     rating: "R-16",
     duration: "Coming soon",
+    releaseDate: "2026-09-18",
     genres: ["Action", "Horror", "Sci-Fi"],
     director: "Zach Cregger",
     cast: "Austin Abrams, Zach Cherry, Kali Reis, Paul Walter Hauser",
@@ -212,6 +221,7 @@ const movies: Movie[] = [
     status: "Advance booking",
     rating: "PG-13",
     duration: "3h 02m",
+    releaseDate: "2026-04-24",
     genres: ["Action", "Adventure", "Sci-Fi"],
     director: "Anthony and Joe Russo",
     cast: "Robert Downey Jr., Chris Evans, Scarlett Johansson",
@@ -230,6 +240,7 @@ const movies: Movie[] = [
     status: "Coming soon",
     rating: "TBD",
     duration: "Coming soon",
+    releaseDate: "2026-11-20",
     genres: ["Action", "Drama", "Sci-Fi"],
     director: "Francis Lawrence",
     cast: "Joseph Zada, Whitney Peak, Mckenna Grace, Jesse Plemons",
@@ -247,6 +258,7 @@ const movies: Movie[] = [
     status: "Advance booking",
     rating: "TBD",
     duration: "Coming soon",
+    releaseDate: "2026-12-18",
     genres: ["Sci-Fi", "Adventure", "Drama"],
     director: "Denis Villeneuve",
     cast: "Timothée Chalamet, Zendaya, Jason Momoa, Florence Pugh",
@@ -264,6 +276,7 @@ const movies: Movie[] = [
     status: "Advance booking",
     rating: "TBD",
     duration: "Coming soon",
+    releaseDate: "2026-12-18",
     genres: ["Action", "Adventure", "Sci-Fi"],
     director: "Anthony and Joe Russo",
     cast: "Robert Downey Jr., Chris Evans, Chris Hemsworth, Pedro Pascal",
@@ -281,6 +294,7 @@ const movies: Movie[] = [
     status: "Advance booking",
     rating: "15",
     duration: "1h 38m",
+    releaseDate: "2026-09-11",
     genres: ["Action", "Comedy", "Thriller"],
     director: "Scott Waugh",
     cast: "Alan Ritchson, Owen Wilson, Rodrigo Santoro",
@@ -298,6 +312,7 @@ const movies: Movie[] = [
     status: "Coming soon",
     rating: "TBD",
     duration: "Coming soon",
+    releaseDate: "2026-10-09",
     genres: ["Animation", "Fantasy", "Adventure"],
     director: "Joel Crawford and Januel Mercado",
     cast: "H.E.R., Liza Soberano, Dave Franco, Lea Salonga",
@@ -315,6 +330,7 @@ const movies: Movie[] = [
     status: "Coming soon",
     rating: "TBD",
     duration: "Coming soon",
+    releaseDate: "2026-10-02",
     genres: ["Comedy", "Drama"],
     director: "Alejandro G. Iñárritu",
     cast: "Tom Cruise, Riz Ahmed, John Goodman, Sandra Hüller",
@@ -332,6 +348,7 @@ const movies: Movie[] = [
     status: "Coming soon",
     rating: "TBD",
     duration: "Coming soon",
+    releaseDate: "2026-10-16",
     genres: ["Action", "Martial Arts"],
     director: "Kitao Sakurai",
     cast: "Noah Centineo, Andrew Koji, Callina Liang, Jason Momoa",
@@ -349,6 +366,7 @@ const movies: Movie[] = [
     status: "Coming soon",
     rating: "TBD",
     duration: "Coming soon",
+    releaseDate: "2026-11-25",
     genres: ["Animation", "Fantasy", "Comedy"],
     director: "Fawn Veerasunthorn and Jason Hand",
     cast: "Hailee Steinfeld, Rashida Jones, Jodie Foster, Walton Goggins",
@@ -363,23 +381,26 @@ const movies: Movie[] = [
 
 const nowShowingMovies = movies.filter((movie) => movie.status === "Now showing");
 
-const releaseDates: Record<string, string> = {
-  "spider-man": "July 31, 2026",
-  odyssey: "July 17, 2026",
-  "toy-story-5": "June 19, 2026",
-  minions: "July 1, 2026",
-  insidious: "August 21, 2026",
-  "resident-evil": "September 18, 2026",
-  "avengers-encore": "April 24, 2026",
-  "hunger-games": "November 20, 2026",
-  "dune-three": "December 18, 2026",
-  "avengers-doomsday": "December 18, 2026",
-  runner: "September 11, 2026",
-  "forgotten-island": "October 9, 2026",
-  digger: "October 2, 2026",
-  "street-fighter": "October 16, 2026",
-  hexed: "November 25, 2026",
-};
+function formatTheaterReleaseDate(releaseDate: string, includeYear = true) {
+  const date = new Date(`${releaseDate}T00:00:00`);
+  return date.toLocaleDateString(
+    "en-US",
+    includeYear ? { month: "short", day: "numeric", year: "numeric" } : { month: "short", day: "numeric" },
+  );
+}
+
+function getMovieCardMetadata(movie: Movie) {
+  const releaseDate = formatTheaterReleaseDate(movie.releaseDate);
+  const format = movie.formats[0];
+
+  if (movie.status === "Now showing") {
+    return `In cinemas since ${releaseDate} · ${movie.duration} · ${format}`;
+  }
+
+  const releaseLabel = movie.status === "Coming soon" ? "Opens" : "Releases";
+  const runtime = movie.duration === "Coming soon" ? "" : ` · ${movie.duration}`;
+  return `${releaseLabel} ${releaseDate}${runtime} · ${format}`;
+}
 const screeningFormats = [
   {
     id: "2d",
@@ -546,9 +567,11 @@ function posterStyle(movie: Movie): PosterStyle {
   };
 }
 
-export default function CinemaWorld({ initialTab = "Now showing" }: { initialTab?: MovieTab }) {
+export default function CinemaWorld({ initialPage = "home" }: { initialPage?: CinemaPage }) {
   const router = useRouter();
-  const activeTab = initialTab;
+  const isMoviePage = initialPage === "Now showing" || initialPage === "Coming soon" || initialPage === "Advance booking";
+  const isLobby = initialPage === "home";
+  const activeTab: MovieTab = isMoviePage ? initialPage : "Now showing";
   const [heroPosterIndex, setHeroPosterIndex] = useState(0);
   const [heroPaused, setHeroPaused] = useState(false);
   const [branchPage, setBranchPage] = useState(0);
@@ -1170,40 +1193,36 @@ export default function CinemaWorld({ initialTab = "Now showing" }: { initialTab
   return (
     <div className="site-shell">
       <header className="site-header">
-        <a className="brand" href="#home" aria-label="CinemaWorld home">
+        <Link className="brand" href="/" aria-label="CinemaWorld home">
           <span className="brand-mark"><Clapperboard size={19} strokeWidth={1.7} /></span>
           <span>CinemaWorld</span>
-        </a>
+        </Link>
         <nav className="main-nav" aria-label="Main navigation">
-          <a href="/now-showing" aria-current={activeTab === "Now showing" ? "page" : undefined}>Now showing</a>
-          <a href="/coming-soon" aria-current={activeTab === "Coming soon" ? "page" : undefined}>Coming soon</a>
-          <a href="/advance-booking" aria-current={activeTab === "Advance booking" ? "page" : undefined}>Advance booking</a>
-          <a href="/now-showing#screening-formats">Screening formats</a>
-          <a href="/now-showing#cinema-branches">Cinema branches</a>
+          <Link href="/now-showing" aria-current={initialPage === "Now showing" ? "page" : undefined}>Now showing</Link>
+          <Link href="/coming-soon" aria-current={initialPage === "Coming soon" ? "page" : undefined}>Coming soon</Link>
+          <Link href="/advance-booking" aria-current={initialPage === "Advance booking" ? "page" : undefined}>Advance booking</Link>
+          <Link href="/screening-formats" aria-current={initialPage === "Screening formats" ? "page" : undefined}>Screening formats</Link>
+          <Link href="/cinema-branches" aria-current={initialPage === "Cinema branches" ? "page" : undefined}>Cinema branches</Link>
         </nav>
         <div className="header-actions">
           <span className="header-location"><MapPin size={13} /> Manila, PH</span>
           <button
-            className="text-button"
+            className="text-button admin-header-button"
             type="button"
             onClick={openAdmin}
           >
             Admin
           </button>
-          {userEmail ? (
+          {userEmail && (
             <button className="text-button" type="button" onClick={() => void signOut()} title={`Sign out ${userEmail}`}>
               <UserRound size={15} /> Sign out
-            </button>
-          ) : (
-            <button className="text-button" type="button" onClick={() => { setAuthOpen(true); setAuthMessage(""); }}>
-              <UserRound size={15} /> Sign in
             </button>
           )}
         </div>
       </header>
 
       <main>
-        {activeTab === "Now showing" && (
+        {isLobby && (
           <section className="hero" id="home" aria-labelledby="hero-title">
             <div className="hero-copy">
               <p className="eyebrow"><span className="eyebrow-dot" aria-hidden="true" /> NOW SHOWING</p>
@@ -1221,9 +1240,9 @@ export default function CinemaWorld({ initialTab = "Now showing" }: { initialTab
                 We&apos;ll take care of everything else right here at CinemaWorld!
               </p>
               <div className="hero-ctas">
-                <a className="primary-button" href="#movies">
+                <Link className="primary-button" href="/now-showing">
                   Explore movies <ArrowRight />
-                </a>
+                </Link>
               </div>
               <div className="hero-note">
                 <ShieldCheck size={14} /> Secure checkout · Mobile tickets accepted
@@ -1260,14 +1279,14 @@ export default function CinemaWorld({ initialTab = "Now showing" }: { initialTab
 
                     if (position === "active") {
                       return (
-                        <a
+                        <Link
                           key={movie.id}
                           className={className}
-                          href="#movies"
+                          href="/now-showing"
                           aria-label={`Explore ${movie.title} and other movies`}
                         >
                           {posterImage}
-                        </a>
+                        </Link>
                       );
                     }
 
@@ -1305,6 +1324,7 @@ export default function CinemaWorld({ initialTab = "Now showing" }: { initialTab
           </section>
         )}
 
+        {isMoviePage && (
         <section className="movie-section" id="movies" aria-labelledby="movies-heading">
           <div className="section-topline">
             <div>
@@ -1325,24 +1345,22 @@ export default function CinemaWorld({ initialTab = "Now showing" }: { initialTab
                 <span className={`movie-poster${movie.monochrome ? " movie-poster--monochrome" : ""}`} style={posterStyle(movie)}>
                   <span className="movie-poster-top">
                     <span className="movie-rating"><Star size={10} fill="currentColor" /> {movie.rating}</span>
-                    <span className="movie-status">{movie.status === "Now showing" ? "In cinemas" : movie.status === "Advance booking" ? "Book ahead" : "Coming soon"}</span>
+                  <span className="movie-status">{formatTheaterReleaseDate(movie.releaseDate, false)}</span>
                   </span>
                   <span className="movie-poster-copy"><small>{movie.genres.slice(0, 2).join(" · ")}</small><strong>{movie.shortTitle}</strong></span>
                 </span>
                 <span className="movie-info">
-                  <span className="movie-copy"><h3>{movie.title}</h3><p>{movie.duration} <span aria-hidden="true">·</span> {movie.formats[0]}</p></span>
+                  <span className="movie-copy"><h3>{movie.title}</h3><p>{getMovieCardMetadata(movie)}</p></span>
                   <ArrowUpRight className="movie-arrow" size={15} aria-hidden="true" />
                 </span>
               </button>
             ))}
           </div>
 
-          <div className="catalog-footer">
-            <span>{visibleMovies.length} films · Updated weekly</span>
-          </div>
         </section>
+        )}
 
-        {activeTab === "Now showing" && (
+        {initialPage === "Screening formats" && (
           <section className="format-showcase" id="screening-formats" aria-labelledby="format-showcase-heading">
             <div className="format-showcase-topline">
               <div>
@@ -1434,16 +1452,16 @@ export default function CinemaWorld({ initialTab = "Now showing" }: { initialTab
                     <span><i className="format-legend-pair" aria-hidden="true"><i /><i /></i> Pair Pod</span>
                     <span><i className="format-legend-aisle" aria-hidden="true" /> Aisle</span>
                   </div>
-                  <a className="primary-button format-book-button" href="#movies">
+                  <Link className="primary-button format-book-button" href="/now-showing">
                     Book this format <ArrowRight size={14} />
-                  </a>
+                  </Link>
                 </div>
               </div>
             </div>
           </section>
         )}
 
-        {activeTab === "Now showing" && (
+        {initialPage === "Cinema branches" && (
           <section className="branch-showcase" id="cinema-branches" aria-labelledby="branch-showcase-heading">
             <div className="branch-showcase-topline">
               <div>
@@ -1507,7 +1525,7 @@ export default function CinemaWorld({ initialTab = "Now showing" }: { initialTab
             <div className="dialog-body movie-dialog-content">
               <div className={`detail-poster${selectedMovie.monochrome ? " detail-poster--monochrome" : ""}`} style={posterStyle(selectedMovie)}><span>{selectedMovie.shortTitle}</span></div>
               <div className="detail-copy">
-                <div className="detail-meta"><span>{selectedMovie.rating}</span><span>{selectedMovie.duration}</span><span>Release: {releaseDates[selectedMovie.id]}</span>{selectedMovie.genres.map((genre) => <span key={genre}>{genre}</span>)}</div>
+                <div className="detail-meta"><span>{selectedMovie.rating}</span><span>{selectedMovie.duration}</span><span>Release: {formatTheaterReleaseDate(selectedMovie.releaseDate)}</span>{selectedMovie.genres.map((genre) => <span key={genre}>{genre}</span>)}</div>
                 <p>{selectedMovie.synopsis}</p>
                 <p className="detail-credit"><span className="notice-emphasis">Director:</span> {selectedMovie.director}</p>
                 <p className="detail-credit"><span className="notice-emphasis">Cast:</span> {selectedMovie.cast}</p>
