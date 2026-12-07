@@ -17,14 +17,58 @@ type Booking = {
   contact_email: string;
   total_amount: number;
   created_at: string;
+  cinema?: string;
+  cinema_branch?: string;
+  booking_reference?: string;
+  booking_ref?: string;
   status?: string;
 };
 
-const demoBookings: Booking[] = [
-  { id: "cw-1048", movie_title: "Spider-Man: Brand New Day", show_date: "2026-07-31", show_time: "7:00 PM", seats: ["F6", "F7"], contact_name: "Mia Santos", contact_email: "mia@example.com", total_amount: 760, created_at: "2026-06-20" },
-  { id: "cw-1047", movie_title: "The Odyssey", show_date: "2026-07-17", show_time: "3:30 PM", seats: ["C4"], contact_name: "Daniel Cruz", contact_email: "daniel@example.com", total_amount: 850, created_at: "2026-06-19" },
-  { id: "cw-1046", movie_title: "Toy Story 5", show_date: "2026-06-19", show_time: "1:15 PM", seats: ["B2", "B3", "B4"], contact_name: "Lara Reyes", contact_email: "lara@example.com", total_amount: 1140, created_at: "2026-06-18" },
+type AdminBooking = Booking & {
+  cinema: string;
+  bookingRef: string;
+};
+
+const cinemaBranches = [
+  "SM Mall of Asia",
+  "SM Megamall",
+  "SM North EDSA",
+  "SM Fairview",
+  "SM Aura Premier",
 ];
+
+const demoBookings: Booking[] = [
+  { id: "cw-1048", movie_title: "Spider-Man: Brand New Day", show_date: "2026-07-31", show_time: "7:00 PM", seats: ["F6", "F7"], contact_name: "Mia Santos", contact_email: "mia@example.com", total_amount: 760, created_at: "2026-06-20", cinema: "SM Mall of Asia" },
+  { id: "cw-1047", movie_title: "The Odyssey", show_date: "2026-07-17", show_time: "3:30 PM", seats: ["C4"], contact_name: "Daniel Cruz", contact_email: "daniel@example.com", total_amount: 850, created_at: "2026-06-19", cinema: "SM Megamall" },
+  { id: "cw-1046", movie_title: "Toy Story 5", show_date: "2026-06-19", show_time: "1:15 PM", seats: ["B2", "B3", "B4"], contact_name: "Lara Reyes", contact_email: "lara@example.com", total_amount: 1140, created_at: "2026-06-18", cinema: "SM North EDSA" },
+];
+
+function stableHash(value: string) {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    hash = Math.imul(hash ^ value.charCodeAt(index), 16777619);
+  }
+  return hash >>> 0;
+}
+
+function normalizeBooking(booking: Booking, index: number): AdminBooking {
+  const year = booking.show_date.match(/^\d{4}/)?.[0]
+    ?? booking.created_at.match(/^\d{4}/)?.[0]
+    ?? "2026";
+  const savedReference = [booking.booking_reference, booking.booking_ref, booking.id]
+    .find((reference) => reference && /^CW-\d{4}-\d{4}$/i.test(reference));
+  const legacyReference = booking.id.match(/^cw-(\d{1,4})$/i)?.[1];
+  const referenceNumber = legacyReference
+    ? legacyReference.padStart(4, "0")
+    : String(1000 + (stableHash(booking.id || `${booking.movie_title}|${booking.show_date}`) % 9000));
+  const cinema = booking.cinema?.trim() || booking.cinema_branch?.trim();
+
+  return {
+    ...booking,
+    cinema: cinema || cinemaBranches[stableHash(booking.id || String(index)) % cinemaBranches.length],
+    bookingRef: savedReference?.toUpperCase() ?? `CW-${year}-${referenceNumber}`,
+  };
+}
 
 const movieSummary = [
   { label: "Total movie listings", value: "15", detail: "Across all categories", icon: Film },
@@ -36,7 +80,7 @@ const movieSummary = [
 export default function AdminPage() {
   const router = useRouter();
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
-  const [bookings, setBookings] = useState<Booking[]>(demoBookings);
+  const [bookings, setBookings] = useState<AdminBooking[]>(demoBookings.map(normalizeBooking));
   const [loading, setLoading] = useState(false);
   const [notificationsRead, setNotificationsRead] = useState(false);
 
@@ -44,7 +88,7 @@ export default function AdminPage() {
     const stored = JSON.parse(
       window.localStorage.getItem("cinemaWorldReservations") ?? "[]",
     ) as Booking[];
-    return [...stored, ...demoBookings].slice(0, 20);
+    return [...stored, ...demoBookings].slice(0, 20).map(normalizeBooking);
   }
 
   useEffect(() => {
@@ -144,10 +188,9 @@ export default function AdminPage() {
               <article className="admin-notification" key={booking.id}>
                 <span className="admin-notification-icon"><Ticket size={16} /></span>
                 <div>
-                  <strong>{booking.contact_name} booked {booking.movie_title}</strong>
-                  <p>{booking.seats.join(", ")} · {booking.show_date} · {booking.show_time}</p>
+                  <strong>Booking {booking.bookingRef} — {booking.movie_title}</strong>
+                  <p>{booking.cinema} · {booking.seats.join(", ")} · {booking.show_date} · {booking.show_time}</p>
                 </div>
-                <span className="admin-notification-reference">{booking.id}</span>
               </article>
             ))}
           </div>
@@ -172,12 +215,13 @@ export default function AdminPage() {
           <div className="admin-table-wrap">
             <table className="admin-table">
               <thead>
-                <tr><th>Guest</th><th>Movie</th><th>Schedule</th><th>Seats</th><th>Total</th></tr>
+                <tr><th>Booking Ref</th><th>Cinema Branch</th><th>Movie</th><th>Schedule</th><th>Seats</th><th>Total</th></tr>
               </thead>
               <tbody>
                 {bookings.map((booking) => (
                   <tr key={booking.id}>
-                    <td><strong>{booking.contact_name}</strong><span>{booking.contact_email}</span></td>
+                    <td>{booking.bookingRef}</td>
+                    <td>{booking.cinema}</td>
                     <td>{booking.movie_title}</td>
                     <td>{booking.show_date}<span>{booking.show_time}</span></td>
                     <td>{booking.seats.join(", ")}</td>
@@ -189,7 +233,6 @@ export default function AdminPage() {
           </div>
         )}
       </section>
-
     </main>
   );
 }
