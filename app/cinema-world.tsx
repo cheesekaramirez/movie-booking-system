@@ -1217,7 +1217,8 @@ export default function CinemaWorld({ initialPage = "home" }: { initialPage?: Ci
             <button className="text-button" type="button" onClick={() => void signOut()} title={`Sign out ${userEmail}`}>
               <UserRound size={15} /> Sign out
             </button>
-          )}
+
+          )} 
         </div>
       </header>
 
